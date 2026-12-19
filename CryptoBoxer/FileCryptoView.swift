@@ -179,7 +179,17 @@ struct FileCryptoView: View {
             }
             
             let newName = importFile.lastPathComponent
-            let exportFile = exportPath.appendingPathComponent(newName)
+            var exportFile = exportPath.appendingPathComponent(newName)
+            let fileName = importFile.deletingPathExtension().lastPathComponent
+            let fileExtension = importFile.pathExtension
+            
+            var count = 1
+            while FileManager.default.fileExists(atPath: exportFile.path) {
+                let numberedName = "\(fileName)(\(count)).\(fileExtension)"
+                exportFile = exportPath.appendingPathComponent(numberedName)
+                count += 1
+            }
+            
             try crypt.write(to: exportFile)
         } catch {
             throw error
