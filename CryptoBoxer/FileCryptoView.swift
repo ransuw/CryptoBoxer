@@ -153,25 +153,21 @@ struct FileCryptoView: View {
                 domain: "", code: 0, userInfo: [NSLocalizedDescriptionKey: "書き出し先フォルダを選択してください。"]
             )
         }
-        
         do {
-            let newName = importFile.lastPathComponent
+            let importPath = importFile.deletingLastPathComponent()
+            guard importPath != exportPath else {
+                throw NSError(
+                    domain: "", code: 0, userInfo: [NSLocalizedDescriptionKey: "ファイルと書き出し先のフォルダのパスが同じです。別の書き出し先を指定してください。"]
+                )
+            }
+            
             let canAccess = importFile.startAccessingSecurityScopedResource()
             defer {
                 if canAccess {
                     importFile.stopAccessingSecurityScopedResource()
                 }
             }
-            
-            let exportFile = exportPath.appendingPathComponent(newName)
-            guard importFile.standardizedFileURL != exportFile.standardizedFileURL else {
-                throw NSError(
-                    domain: "", code: 0, userInfo: [NSLocalizedDescriptionKey: "ファイルと書き出し先のフォルダのパスが同じです。別の書き出し先を指定してください。"]
-                )
-            }
-            
             let data = try Data(contentsOf: importFile)
-            
             let crypt: Data
             switch cryptoType{
             case .none:
@@ -181,6 +177,19 @@ struct FileCryptoView: View {
             case .decrypt:
                 crypt = try await CryptoBoxerManager.shared.decrypt(data: data)
             }
+            
+            let newName = importFile.lastPathComponent
+            var exportFile = exportPath.appendingPathComponent(newName)
+            let fileName = importFile.deletingPathExtension().lastPathComponent
+            let fileExtension = importFile.pathExtension
+            
+            var count = 1
+            while FileManager.default.fileExists(atPath: exportFile.path) {
+                let numberedName = "\(fileName)(\(count)).\(fileExtension)"
+                exportFile = exportPath.appendingPathComponent(numberedName)
+                count += 1
+            }
+            
             try crypt.write(to: exportFile)
         } catch {
             throw error
