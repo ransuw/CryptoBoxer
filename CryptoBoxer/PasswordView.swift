@@ -5,9 +5,7 @@ struct PasswordView: View {
     @State private var password = ""
     @State private var repassword = ""
     @State private var iterations = 30
-    @State private var salt = UserDefaults.standard.string(
-        forKey: "lastUsedSalt"
-    ) ?? "CryptoBoxerSalt"
+    @State private var salt = "CryptoBoxerSalt"
     let memorySize = 65536
     let parallelism = 4
     @State private var isLoginProccessing = false
@@ -176,7 +174,6 @@ struct PasswordView: View {
             defer { isLoginProccessing = false }
             shareLog.message = "🔑を設定しています。しばらくお待ちください。"
             try await CryptoBoxerManager.shared.makeKey(password: password, salt: salt, memorySize: memorySize, iterations:iterations, parallelism: parallelism)
-            UserDefaults.standard.set(salt, forKey: "lastUsedSalt")
             password = ""
             repassword = ""
             shareLog.message = "🔑を差し込みました。"
